@@ -14,30 +14,10 @@ int total_lines = 0;
 char page_title[64] = "3DS HTML Viewer";
 
 void add_line(const char *str) {
-    if (total_lines '; *p += 3; }
-    else if (strncmp(*p, "&quot;", 6) == 0) { out[(*out_idx)++] = '"'; *p += 5; }
-    else if (strncmp(*p, "&nbsp;", 6) == 0) { out[(*out_idx)++] = ' '; *p += 5; }
-    else { out[(*out_idx)++] = **p; }
-}
-
-void parse_html(const char *html) {
-    char line_buf[512];
-    int idx = 0;
-    bool in_script_or_style = false;
-    bool in_title = false;
-    int title_idx = 0;
-
-    memset(line_buf, 0, sizeof(line_buf));
-
-    for (const char *p = html; *p != '\0'; p++) {
-        if (*p == '<') {
-            const char *end = strchr(p, '>');
-            if (!end) break;
-
-            int tag_len = end - p - 1;
-            char tag[64] = {0};
-            if (tag_len > 0 && tag_len < 63) {
-                for (int i = 0; i < tag_len; i++) tag[i] = tolower((unsigned char)p[i + 1]);
+    if (total_lines  0 && tag_len < 63) {
+                for (int i = 0; i < tag_len; i++) {
+                    tag[i] = tolower((unsigned char)p[i + 1]);
+                }
             }
 
             if (strncmp(tag, "script", 6) == 0 || strncmp(tag, "style", 5) == 0) {
@@ -49,30 +29,30 @@ void parse_html(const char *html) {
                 title_idx = 0;
             } else if (strncmp(tag, "/title", 6) == 0) {
                 in_title = false;
-                page_title[title_idx] = '\0';
+                page_title[title_idx] = 0;
             } else if (!in_script_or_style) {
                 if (strncmp(tag, "br", 2) == 0 || strcmp(tag, "/p") == 0 ||
                     strcmp(tag, "/div") == 0 || strcmp(tag, "/h1") == 0 ||
                     strcmp(tag, "/h2") == 0 || strcmp(tag, "/h3") == 0 ||
                     strcmp(tag, "/li") == 0) {
                     if (idx > 0) {
-                        line_buf[idx] = '\0';
+                        line_buf[idx] = 0;
                         add_line(line_buf);
                         idx = 0;
                     }
-                    if (tag[0] == '/' && (tag[1] == 'p' || tag[1] == 'h')) {
+                    if (tag[0] == 47 && (tag[1] == 112 || tag[1] == 104)) {
                         add_line("");
                     }
                 } else if (strncmp(tag, "h1", 2) == 0 || strncmp(tag, "h2", 2) == 0 || strncmp(tag, "h3", 2) == 0) {
-                    if (idx > 0) { line_buf[idx] = '\0'; add_line(line_buf); idx = 0; }
+                    if (idx > 0) { line_buf[idx] = 0; add_line(line_buf); idx = 0; }
                     strcpy(line_buf, "\x1b[36;1m# ");
                     idx = strlen(line_buf);
-                } else if (strncmp(tag, "li", 2) == 0 && (tag[2] == '\0' || tag[2] == ' ')) {
-                    if (idx > 0) { line_buf[idx] = '\0'; add_line(line_buf); idx = 0; }
+                } else if (strncmp(tag, "li", 2) == 0 && (tag[2] == 0 || tag[2] == 32)) {
+                    if (idx > 0) { line_buf[idx] = 0; add_line(line_buf); idx = 0; }
                     strcpy(line_buf, " * ");
                     idx = 3;
                 } else if (strncmp(tag, "hr", 2) == 0) {
-                    if (idx > 0) { line_buf[idx] = '\0'; add_line(line_buf); idx = 0; }
+                    if (idx > 0) { line_buf[idx] = 0; add_line(line_buf); idx = 0; }
                     add_line("--------------------------------------------------");
                 } else if (strcmp(tag, "b") == 0 || strcmp(tag, "strong") == 0) {
                     strcpy(line_buf + idx, "\x1b[33;1m");
@@ -86,29 +66,29 @@ void parse_html(const char *html) {
             p = end;
         } else if (!in_script_or_style) {
             if (in_title) {
-                if (title_idx < 62 && *p != '\n' && *p != '\r') {
+                if (title_idx < 62 && *p != 10 && *p != 13) {
                     page_title[title_idx++] = *p;
                 }
                 continue;
             }
-            if (*p == '\n' || *p == '\r' || *p == '\t') {
-                if (idx > 0 && line_buf[idx - 1] != ' ') line_buf[idx++] = ' ';
-            } else if (*p == '&') {
+            if (*p == 10 || *p == 13 || *p == 9) {
+                if (idx > 0 && line_buf[idx - 1] != 32) line_buf[idx++] = 32;
+            } else if (*p == 38) {
                 decode_entity(&p, line_buf, &idx);
             } else {
-                if (idx == 0 && *p == ' ') continue;
+                if (idx == 0 && *p == 32) continue;
                 line_buf[idx++] = *p;
             }
 
             if (idx >= SCREEN_COLS) {
-                line_buf[idx] = '\0';
+                line_buf[idx] = 0;
                 add_line(line_buf);
                 idx = 0;
             }
         }
     }
     if (idx > 0) {
-        line_buf[idx] = '\0';
+        line_buf[idx] = 0;
         add_line(line_buf);
     }
 }
@@ -136,7 +116,7 @@ void load_html_file(const char *path) {
     char *buf = malloc(fsize + 1);
     if (buf) {
         fread(buf, 1, fsize, f);
-        buf[fsize] = '\0';
+        buf[fsize] = 0;
         parse_html(buf);
         free(buf);
     }
