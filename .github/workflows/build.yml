@@ -123,8 +123,6 @@ jobs:
             Title: HTMLViewer
             ProductCode: CTR-H-HTML
             Logo: Homebrew
-          RomFs:
-            HostRoot: romfs
           TitleInfo:
             UniqueId: 0x0F9123
             Category: Application
