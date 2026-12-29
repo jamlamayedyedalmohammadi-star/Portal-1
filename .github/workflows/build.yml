@@ -1,4 +1,4 @@
-name: Build 3DSX
+name: Build 3DS for Manic EMU
 
 on:
   push:
@@ -15,11 +15,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compile 3DSX
-        run: make
+      - name: Fix Makefile tabs and compile
+        run: |
+          sed -i 's/^        /\t/g; s/^    /\t/g' Makefile
+          make
+          makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
 
-      - name: Upload 3DSX Artifact
+      - name: Upload 3DS Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: html_viewer_3ds
-          path: html_viewer.3dsx
+          name: html_viewer_manic
+          path: html_viewer.3ds
