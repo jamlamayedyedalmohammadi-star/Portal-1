@@ -113,7 +113,10 @@ jobs:
           '
           sed -i 's/^        /\t/g; s/^    /\t/g' Makefile
           make
-          makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
+          curl -L -s https://github.com -o makerom.zip
+          unzip -o makerom.zip
+          chmod +x makerom
+          ./makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
 
       - name: Upload 3DS Artifact
         uses: actions/upload-artifact@v4
