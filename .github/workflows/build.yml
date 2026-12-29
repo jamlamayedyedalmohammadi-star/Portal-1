@@ -17,7 +17,7 @@ jobs:
 
       - name: Install makerom and compile
         run: |
-          dkp-pacman -Sy --noconfirm makerom
+          dkp-pacman -Sy --noconfirm 3ds-makerom
           mkdir -p source
           python3 -c '
           import textwrap
