@@ -15,8 +15,100 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fix Makefile tabs and compile
+      - name: Generate main.c and compile
         run: |
+          mkdir -p source
+          python3 -c '
+          lt = chr(60)
+          gt = chr(62)
+          code = f"""#include {lt}3ds.h{gt}
+          #include {lt}stdio.h{gt}
+          #include {lt}stdlib.h{gt}
+          #include {lt}string.h{gt}
+          #include {lt}ctype.h{gt}
+
+          #define MAX_LINES 2000
+          #define COLS 50
+          #define ROWS 28
+
+          char *lines[MAX_LINES];
+          int total = 0;
+
+          void add_line(const char *s) {{
+              if (MAX_LINES {gt} total) lines[total++] = strdup(s);
+          }}
+
+          void parse_html(const char *h) {{
+              char buf[256] = {{0}};
+              int idx = 0, skip = 0;
+              for (const char *p = h; *p; p++) {{
+                  if (*p == {lt}) {{
+                      const char *e = strchr(p, {gt});
+                      if (!e) break;
+                      if (!strncmp(p+1, "script", 6) || !strncmp(p+1, "style", 5)) skip = 1;
+                      else if (!strncmp(p+1, "/script", 7) || !strncmp(p+1, "/style", 6)) skip = 0;
+                      else if (!skip && (p[1]==47 || !strncmp(p+1, "br", 2))) {{
+                          if (idx {gt} 0) {{ buf[idx]=0; add_line(buf); idx=0; }}
+                      }}
+                      p = e;
+                  }} else if (!skip) {{
+                      if (*p == 10 || *p == 13 || *p == 9) {{
+                          if (idx {gt} 0 && buf[idx-1] != 32) buf[idx++] = 32;
+                      }} else {{
+                          if (idx == 0 && *p == 32) continue;
+                          buf[idx++] = *p;
+                      }}
+                      if (idx {gt}= COLS) {{ buf[idx]=0; add_line(buf); idx=0; }}
+                  }}
+              }}
+              if (idx {gt} 0) {{ buf[idx]=0; add_line(buf); }}
+          }}
+
+          void load_html() {{
+              for (int i = 0; MAX_LINES {gt} i && lines[i]; i++) {{ free(lines[i]); lines[i]=0; }}
+              total = 0;
+              FILE *f = fopen("sdmc:/3ds/index.html", "rb");
+              if (!f) {{
+                  add_line("Missing: sdmc:/3ds/index.html");
+                  add_line("Press Y to reload, START to exit.");
+                  return;
+              }}
+              fseek(f, 0, SEEK_END);
+              long sz = ftell(f);
+              fseek(f, 0, SEEK_SET);
+              char *b = malloc(sz + 1);
+              if (b) {{ fread(b, 1, sz, f); b[sz] = 0; parse_html(b); free(b); }}
+              fclose(f);
+          }}
+
+          int main() {{
+              gfxInitDefault();
+              PrintConsole top, bot;
+              consoleInit(GFX_TOP, &top);
+              consoleInit(GFX_BOTTOM, &bot);
+              load_html();
+              int sc = 0, rd = 1;
+              while (aptMainLoop()) {{
+                  hidScanInput();
+                  u32 k = hidKeysDown(), h = hidKeysHeld();
+                  if (k & KEY_START) break;
+                  if (k & KEY_Y) {{ sc = 0; load_html(); rd = 1; }}
+                  if (((k & KEY_DOWN) || (h & KEY_DDOWN)) && total {gt} sc + ROWS) {{ sc++; rd = 1; }}
+                  if (((k & KEY_UP) || (h & KEY_DUP)) && sc {gt} 0) {{ sc--; rd = 1; }}
+                  if (rd) {{
+                      consoleSelect(&top); consoleClear();
+                      for (int i = 0; ROWS {gt} i; i++) if (total {gt} sc + i) printf("%s\\n", lines[sc + i]);
+                      consoleSelect(&bot); consoleClear();
+                      printf("3DS HTML Viewer\\nLine: %d/%d\\nD-Pad: Scroll | Y: Reload | START: Exit", sc+1, total);
+                      rd = 0;
+                  }}
+                  gfxFlushBuffers(); gfxSwapBuffers(); gspWaitForVBlank();
+              }}
+              gfxExit();
+              return 0;
+          }}"""
+          open("source/main.c", "w").write("\n".join(l[10:] for l in code.splitlines()))
+          '
           sed -i 's/^        /\t/g; s/^    /\t/g' Makefile
           make
           makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
