@@ -43,8 +43,8 @@ jobs:
               char buf[256] = {{0}};
               int idx = 0, skip = 0;
               for (const char *p = h; *p; p++) {{
-                  if (*p == {lt}) {{
-                      const char *e = strchr(p, {gt});
+                  if (*p == 60) {{
+                      const char *e = strchr(p, 62);
                       if (!e) break;
                       if (!strncmp(p+1, "script", 6) || !strncmp(p+1, "style", 5)) skip = 1;
                       else if (!strncmp(p+1, "/script", 7) || !strncmp(p+1, "/style", 6)) skip = 0;
