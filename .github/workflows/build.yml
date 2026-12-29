@@ -15,11 +15,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout Project_CTR
+        uses: actions/checkout@v4
+        with:
+          repository: 3DSGuy/Project_CTR
+          path: ctr
+
       - name: Build makerom and compile 3DS
         run: |
-          git clone --depth 1 https://github.com /tmp/ctr
-          make -C /tmp/ctr/makerom deps
-          make -C /tmp/ctr/makerom
+          make -C ctr/makerom deps
+          make -C ctr/makerom
           mkdir -p source
           python3 -c '
           import textwrap
@@ -116,7 +121,7 @@ jobs:
           '
           sed -i 's/^        /\t/g; s/^    /\t/g' Makefile
           make
-          /tmp/ctr/makerom/bin/makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
+          ./ctr/makerom/bin/makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
 
       - name: Upload 3DS Artifact
         uses: actions/upload-artifact@v4
