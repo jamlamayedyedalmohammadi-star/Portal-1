@@ -15,11 +15,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate main.c and compile
+      - name: Install makerom and compile
         run: |
+          dkp-pacman -Sy --noconfirm makerom
           mkdir -p source
           python3 -c '
-          import textwrap, urllib.request
+          import textwrap
           lt = chr(60)
           gt = chr(62)
           code = f"""
@@ -110,14 +111,10 @@ jobs:
           }}
           """
           open("source/main.c", "w").write(textwrap.dedent(code).lstrip())
-          u = "https://" + "https://github.com"
-          urllib.request.urlretrieve(u, "makerom.zip")
           '
           sed -i 's/^        /\t/g; s/^    /\t/g' Makefile
           make
-          unzip -o makerom.zip
-          chmod +x makerom
-          ./makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
+          makerom -f cci -o html_viewer.3ds -elf html_viewer.elf -target t
 
       - name: Upload 3DS Artifact
         uses: actions/upload-artifact@v4
